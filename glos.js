@@ -1,4 +1,4 @@
-(window.__v=window.__v||{})['glos.js']='1216-A';
+(window.__v=window.__v||{})['glos.js']='DT-02';
 // Głos: nagrywanie (rozpoznawanie mowy robi przeglądarka, wymaga internetu) + rozumienie zdań.
 var VOICE=(function(){
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -43,6 +43,16 @@ function dictate(id){
   VOICE.listen(function(text){var t=text.charAt(0).toUpperCase()+text.slice(1);el.value=(el.value?el.value+' ':'')+t;el.dispatchEvent(new Event('input',{bubbles:true}))});
 }
 
+function dictatePlate(id){
+  var el=$(id);if(!el)return;
+  VOICE.listen(function(text){
+    var raw=text.trim(),kind=(id==='f_tra'||id==='add_trailers')?'tra':(id==='f_ct'?'ct':'veh');
+    var v=plateFrom(raw,kind);
+    el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));
+    var ch=document.querySelector('.chips[data-for="'+id+'"]');if(ch)Array.prototype.forEach.call(ch.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===v)});
+    toast('Usłyszałem: '+raw+' → '+v,null,6000);
+  });
+}
 // ---------- rozumienie zdań ----------
 function PN(s){return String(s==null?'':s).toLowerCase().replace(/ą/g,'a').replace(/ć/g,'c').replace(/ę/g,'e').replace(/ł/g,'l').replace(/ń/g,'n').replace(/ó/g,'o').replace(/ś/g,'s').replace(/[źż]/g,'z')}
 var D1={zero:0,jeden:1,jedna:1,jedno:1,dwa:2,dwie:2,trzy:3,cztery:4,piec:5,szesc:6,siedem:7,osiem:8,dziewiec:9};
@@ -51,6 +61,32 @@ var HUND={sto:100,dwiescie:200,trzysta:300,czterysta:400,piecset:500,szescset:60
 var ORD={pierwszej:1,pierwsza:1,drugiej:2,druga:2,trzeciej:3,trzecia:3,czwartej:4,czwarta:4,piatej:5,piata:5,szostej:6,szosta:6,siodmej:7,siodma:7,osmej:8,osma:8,dziewiatej:9,dziewiata:9,dziesiatej:10,dziesiata:10,jedenastej:11,jedenasta:11,dwunastej:12,dwunasta:12,trzynastej:13,trzynasta:13,czternastej:14,czternasta:14,pietnastej:15,pietnasta:15,szesnastej:16,szesnasta:16,siedemnastej:17,siedemnasta:17,osiemnastej:18,osiemnasta:18,dziewietnastej:19,dziewietnasta:19,dwudziestej:20,dwudziesta:20};
 var CSTEM=[['niemc','DE'],['niemie','DE'],['holand','NL'],['belgi','BE'],['francj','FR'],['franc','FR'],['czech','CZ'],['slowacj','SK'],['austri','AT'],['wegr','HU'],['litw','LT'],['lotw','LV'],['estoni','EE'],['dani','DK'],['szwecj','SE'],['norwegi','NO'],['wloch','IT'],['wlosz','IT'],['hiszpani','ES'],['portugal','PT'],['szwajcar','CH'],['luksemburg','LU'],['sloweni','SI'],['chorwacj','HR'],['rumuni','RO'],['bulgari','BG'],['grecj','GR'],['ukrain','UA'],['brytani','GB'],['angli','GB'],['irland','IE'],['finland','FI'],['serbi','RS'],['turcj','TR'],['polsk','PL'],['polsc','PL']];
 var BRANDS=['orlen','shell','bp','aral','esso','total','lotos','eni','omv','repsol','avia','q8','agip','moya','amic','lukoil','mol','petrol','tamoil','texaco','maxol','tinq','circle'];
+var LET={a:'A',be:'B',ce:'C',de:'D',e:'E',ef:'F',gie:'G',ha:'H',i:'I',jot:'J',ka:'K',el:'L',em:'M',en:'N',o:'O',pe:'P',ku:'Q',er:'R',es:'S',te:'T',u:'U',fau:'V',wu:'W',iks:'X',igrek:'Y',zet:'Z'};
+// numer rejestracyjny / kontenera ze zdania: litery słowami, cyfry słowami, gotowe "PO4821K"; dopasowanie do znanych numerów
+function plateFrom(text,kind){
+  var mem=memo(),pool=kind==='tra'?mem.tra:(kind==='ct'?[]:mem.veh);
+  var tk=String(text||'').split(/\s+/).filter(Boolean),out='';
+  for(var i=0;i<tk.length;i++){
+    var o=tk[i].replace(/[,.;:!?"„”]/g,''),p=PN(o);
+    if(!o)continue;
+    if(LET.hasOwnProperty(p)&&p.length>1){out+=LET[p];continue}
+    if(p==='o'||p==='i'||p==='a'||p==='e'||p==='u'){if(tk.length>1){out+=o.toUpperCase();continue}}
+    if(D1.hasOwnProperty(p)){out+=D1[p];continue}
+    if(D2.hasOwnProperty(p)){out+=D2[p];continue}
+    if(HUND.hasOwnProperty(p)){out+=HUND[p];continue}
+    if(/^[A-Za-z0-9]+$/.test(o)&&(/\d/.test(o)||o.length<=3)){out+=o.toUpperCase();continue}
+  }
+  var norm=out.replace(/[^A-Z0-9]/g,'');
+  // słowa opisowe ("cysterna", "kontener") dopasuj do znanych pozycji
+  var words=tk.map(function(t){return PN(t)}).filter(function(w){return w.length>=4&&!/^\d+$/.test(w)&&!LET.hasOwnProperty(w)&&!D1.hasOwnProperty(w)&&!D2.hasOwnProperty(w)&&!HUND.hasOwnProperty(w)});
+  var hit=null;
+  if(norm.length>=3){pool.forEach(function(v){var nv=v.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!hit&&nv&&(nv===norm||nv.indexOf(norm)>=0||(norm.length>=4&&norm.indexOf(nv)>=0)))hit=v})}
+  if(!hit&&words.length){pool.forEach(function(v){if(hit)return;var pv=PN(v);if(words.some(function(w){return pv.indexOf(w)>=0}))hit=v})}
+  if(hit)return hit;
+  if(kind==='ct'){var m=/^([A-Z]{4})(\d{6,7})$/.exec(norm);return m?m[1]+' '+m[2]:norm}
+  var m2=/^([A-Z]{1,3})(\d{2,5}[A-Z]{0,3})$/.exec(norm);
+  return m2?m2[1]+' '+m2[2]:(norm||String(text||'').trim());
+}
 var KWRE=/^(poczatek|start|dnia|dzien|koniec|trasy|trase|trasa|zaczynam|rozpoczynam|koncze|zakonczenie|zakonczylem|pracy|prace|nowa|zalad\w*|rozlad\w*|laduje|ladowanie|tankow\w*|tankuje|zatankowal\w*|paliwo|diesel|przerwa|przerwe|pauza|pauze|granica|granice|przekroczylem|przekraczam|wjazd|wjechalem|wjezdzam|notatka|notatke|zdarzenie|uwaga|zapisz|zmiana|zmiane|zmieniam|przesiadka|przesiadam|dodaj|prosze|zrob)$/;
 var STOP=/^(i|oraz|na|w|we|z|ze|do|od|o|to|jest|sa|u|dla|mam|ma|bylem|byl|jestem|teraz|dzisiaj|dzis|juz|tez|a|po|za|przez|sie|przyjechalem|dojechalem|dotarlem|stanalem|stoje|wyjechalem|wyjezdzam|ruszylem|ruszam|skonczylem|zaczalem|jade)$/;
 function cap(s){s=String(s||'').trim();return s?s.charAt(0).toUpperCase()+s.slice(1):s}
@@ -67,11 +103,13 @@ function parseSpeech(text,force){
     else if(/zaladun|zaladow|laduje|ladowanie/.test(j))ty='load';
     else if(/tankow|tankuje|zatankowal|paliwo|adblue|ad blue|diesel|olej napedowy/.test(j))ty='fuel';
     else if(/granic|przekrocz|wjazd do|wjechal|wjezdzam/.test(j))ty='border';
+    else if(/urzad celny|urzedzie celnym|urzedu celnego|urzad celn|odpraw|kontener|wazen|wage|waga/.test(j))ty='point';
     else if(/przerw|pauz|odpoczyn|odpoczyw|postoj/.test(j))ty='break';
+    else if(/(na|w) bazie|na baze|parking/.test(j))ty='point';
     else if(/notatk/.test(j))ty='note';
     else if(/awari|wystrzal|zepsul|zdarzeni|wypadek|dokupil|kupil|naprawa|kolizj|mandat|opoznien|wymian|zakup/.test(j))ty='event';
     else if(/uwaga|zapisz/.test(j))ty='note';
-    else if(/zmian\w* (auta|naczepy|samochodu|ciagnika)|przesiad|nowe auto|nowa naczepa|zmieniam (auto|naczepe)|podpial|odpial/.test(j))ty='vehicle';
+    else if(/naczep|zmian\w* (auta|samochodu|ciagnika)|przesiad|nowe auto|zmieniam auto|podpinam|podpial|podpiecie|odpinam|odpial|odczep/.test(j))ty='vehicle';
   }
   if(!ty)return{type:null,f:{}};
   if(ty==='note'){
@@ -80,6 +118,23 @@ function parseSpeech(text,force){
   }
   toks.forEach(function(t){if(KWRE.test(t.p))t.u=true});
   function free(i){return toks[i]&&!toks[i].u}
+  var plateOk=function(t){return/^[A-Za-z]{1,3}\d{2,5}[A-Za-z]{0,3}$/.test(t.o)||/^\d{2,5}[A-Za-z]{0,3}$/.test(t.o)||(LET.hasOwnProperty(t.p)&&t.p.length>1)||D1.hasOwnProperty(t.p)||D2.hasOwnProperty(t.p)||HUND.hasOwnProperty(t.p)||/^[A-Za-z]{2}$/.test(t.o)&&t.o===t.o.toUpperCase()};
+  // numer kontenera (4 litery + 6-7 cyfr) albo po słowie "numer"
+  if(ty==='point'||ty==='load'||ty==='unload'){
+    toks.forEach(function(t,i){
+      if(t.u)return;
+      if(/^[A-Za-z]{4}\d{6,7}$/.test(t.o)){f.ct=t.o.slice(0,4).toUpperCase()+' '+t.o.slice(4);t.u=true;return}
+      if(/^[A-Za-z]{4}$/.test(t.o)&&toks[i+1]&&/^\d{6,7}$/.test(toks[i+1].o)){f.ct=t.o.toUpperCase()+' '+toks[i+1].o;t.u=true;toks[i+1].u=true;return}
+      if(/^(numer|numerze|numeru|nr)$/.test(t.p)&&!f.ct){
+        var seq=[],k=i+1;while(k<toks.length&&seq.length<14&&!toks[k].u&&(plateOk(toks[k])||/^[A-Za-z0-9]+$/.test(toks[k].o)&&/\d/.test(toks[k].o))){seq.push(toks[k].o);k++}
+        if(seq.length){f.ct=plateFrom(seq.join(' '),'ct');t.u=true;for(var q=i+1;q<k;q++)toks[q].u=true}
+      }
+    });
+  }
+  // rodzaj transportu przy starcie trasy
+  if(ty==='tripStart'){
+    toks.forEach(function(t){if(free(toks.indexOf(t))&&/^(cystern\w*|kontener\w*)$/.test(t.p)){var st=/cystern/.test(t.p)?'cystern':'kontener';var hit=null;set.ttKinds.forEach(function(x){if(!hit&&PN(x).indexOf(st)>=0)hit=x});f.tt=hit||(st==='cystern'?'Cysterna':'Kontener');t.u=true}});
+  }
   // --- liczby ---
   function numAt(i){ // {v,n} liczba cyframi lub słownie (do 999)
     if(!free(i))return null;var p=toks[i].p;
@@ -125,7 +180,7 @@ function parseSpeech(text,force){
   // --- dzień ---
   toks.forEach(function(t,i){if(t.p==='wczoraj'){f.d=addDays(todayStr(),-1);t.u=true}else if(t.p==='przedwczoraj'){f.d=addDays(todayStr(),-2);t.u=true}});
   // --- czas trwania ---
-  if(ty==='load'||ty==='unload'||ty==='break'){
+  if(ty==='load'||ty==='unload'||ty==='break'||ty==='point'){
     var dm=null,approx=false;
     toks.forEach(function(t,i){if(/^(okolo|kolo|mniej|wiecej|prawie|ponad)$/.test(t.p)){approx=true;t.u=true}});
     toks.forEach(function(t,i){if(/^(trwal|trwalo|trwala|trwal\w*|zajelo|czekalem|postoj|stalem|trwanie)$/.test(t.p)&&free(i)){t.u=true}});
@@ -187,7 +242,7 @@ function parseSpeech(text,force){
     if(mins!=null){var dt=new Date(Date.now()-mins*60000);f.h=nowHM(dt);f.d=todayStr(dt);toks[ti].u=true}
   }
   if(times.length){
-    var multi=(ty==='load'||ty==='unload'||ty==='break'),LV=/^(wyjechalem|wyjezdzam|wyjezdzamy|ruszylem|ruszam|skonczylem|skonczyli|wyjazd|zakonczylem)$/;
+    var multi=(ty==='load'||ty==='unload'||ty==='break'||ty==='point'),LV=/^(wyjechalem|wyjezdzam|wyjezdzamy|ruszylem|ruszam|skonczylem|skonczyli|wyjazd|zakonczylem)$/;
     times.forEach(function(t){
       if(multi&&(LV.test(t.vb)||t.prev==='do')&&!f.he)f.he=t.t;
       else if(!f.h)f.h=t.t;
@@ -200,7 +255,7 @@ function parseSpeech(text,force){
     use(oi,1);var s2=oi+1;while(toks[s2]&&/^(licznika|licznik|wynosi|jest|na|to|stan|stanu)$/.test(toks[s2].p)){use(s2,1);s2++}
     var bg=bigAt(s2);if(bg){f.odo=bg.v;use(s2,bg.n)}
   }else{
-    for(var b=0;b<toks.length;b++){if(free(b)&&/^\d{5,7}$/.test(toks[b].o.replace(/[\s.]/g,''))){var bg2=bigAt(b);if(bg2&&bg2.v>=10000){f.odo=bg2.v;use(b,bg2.n);break}}}
+    for(var b=0;b<toks.length&&ty!=='vehicle'&&ty!=='point';b++){if(free(b)&&/^\d{5,7}$/.test(toks[b].o.replace(/[\s.]/g,''))){var bg2=bigAt(b);if(bg2&&bg2.v>=10000){f.odo=bg2.v;use(b,bg2.n);break}}}
   }
   // --- paliwo ---
   if(ty==='fuel'||ty==='event'||/litr/.test(j)){
@@ -250,6 +305,16 @@ function parseSpeech(text,force){
       else if(/^(hotelu|hotel|pensjonacie|motelu)$/.test(t.p)){f.ki=pk(t.p.slice(0,4),'w '+t.o);t.u=true;if(toks[i-1]&&/^(w|we)$/.test(toks[i-1].p))toks[i-1].u=true}
     });
   }
+  if(ty==='point'){
+    var pkp=function(sub,def){for(var q=0;q<set.ptKinds.length;q++)if(PN(set.ptKinds[q]).indexOf(sub)>=0)return set.ptKinds[q];return def};
+    if(/celn|odpraw|oclen/.test(j))f.ki=pkp('celn','Urząd celny');
+    else if(/(zwrot|oddaj|zwrac|oddam)\w* ?kontener|zwrot kontenera/.test(j)||(/kontener/.test(j)&&/zwrot|oddaj|zwrac/.test(j)))f.ki=pkp('zwrot','Zwrot kontenera');
+    else if(/kontener/.test(j))f.ki=pkp('pobran','Pobranie kontenera');
+    else if(/wazen|wage|waga/.test(j))f.ki=pkp('wag','Waga');
+    else if(/baz/.test(j))f.ki=pkp('baz','Baza');
+    else if(/parking/.test(j))f.ki=pkp('parking','Parking');
+    toks.forEach(function(t){if(/^(urzad|urzedzie|urzedu|celny|celnym|celnego|odprawa|odprawie|odprawe|pobranie|pobieram|odbieram|zwrot|oddaje|zwracam|kontener|kontenera|kontenerem|baza|bazie|baze|waga|wage|wazenie|parking|parkingu)$/.test(t.p))t.u=true});
+  }
   if(ty==='event'){
     if(/awari|wystrzal|zepsul|naprawa|kolizj|wypadek|usterk/.test(j))f.ki=pkEv('awari');
     else if(/kupil|dokupil|zakup|kupno/.test(j))f.ki=pkEv('zakup');
@@ -258,7 +323,7 @@ function parseSpeech(text,force){
   }
   function pkEv(sub){for(var q=0;q<set.evKinds.length;q++)if(PN(set.evKinds[q]).indexOf(sub)>=0)return set.evKinds[q];return sub==='awari'?'Awaria':sub==='zakup'?'Zakup':sub==='opozn'?'Opóźnienie':'Inne'}
   // --- uwaga po słowach "opóźnienie / z powodu / z winy" ---
-  if(ty==='load'||ty==='unload'||ty==='break'){
+  if(ty==='load'||ty==='unload'||ty==='break'||ty==='point'){
     var ni=-1;toks.forEach(function(t,i){if(ni<0&&free(i)&&(/^opoznien|^opozni|^poniewaz$/.test(t.p)||(t.p==='powodu'&&toks[i-1]&&toks[i-1].p==='z')||(t.p==='winy'&&toks[i-1]&&toks[i-1].p==='z')))ni=(t.p==='powodu'||t.p==='winy')?i-1:i});
     if(ni>=0){var seg=[];for(var q2=ni;q2<toks.length;q2++){if(!toks[q2].u){seg.push(toks[q2].o);toks[q2].u=true}}f.no=cap(seg.join(' '))}
   }
@@ -269,14 +334,20 @@ function parseSpeech(text,force){
     if(/^(towar|towaru|ladunek|ladunku|przewoze)$/.test(t.p)){var sg=untilBoundary(i+1);if(sg.length){f.car=cap(sg.map(function(x){return toks[x].o}).join(' '));t.u=true;sg.forEach(function(x){toks[x].u=true})}}
     else if(/^(firma|firmie|firmy)$/.test(t.p)){var sg2=untilBoundary(i+1);if(sg2.length){f.fi=cap(sg2.map(function(x){return toks[x].o}).join(' '));t.u=true;sg2.forEach(function(x){toks[x].u=true})}}
   });
-  // --- pojazd ---
+  // --- auto / naczepa ---
   if(ty==='vehicle'){
-    var isTra=/naczep/.test(j),regs=[];
-    toks.forEach(function(t,i){if(free(i)&&!STOP.test(t.p)&&!/^(auta|auto|naczepy|naczepe|naczepa|samochodu|ciagnika|ciagnik|nowe|nowa)$/.test(t.p)){regs.push(t.o)}});
-    var cand=regs.join(' ').toUpperCase(),norm=cand.replace(/[^A-Z0-9]/g,''),pool=isTra?mem.tra:mem.veh,hit=null;
-    pool.forEach(function(v){var nv=v.toUpperCase().replace(/[^A-Z0-9]/g,'');if(norm&&(nv.indexOf(norm)>=0||norm.indexOf(nv)>=0))hit=v});
-    if(isTra)f.tra=hit||cand;else f.veh=hit||cand;
-    toks.forEach(function(t){t.u=true});
+    if(/zamian|zamieni|wymian/.test(j))f.ac='swap';
+    else if(/(^| )(zostawiam|zostawil|odpinam|odpial|odczepiam|odczepil)|bez naczepy/.test(j))f.ac='drop';
+    else if(/podpinam|podpial|podpiecie|doczep|biore|zabieram/.test(j))f.ac='hook';
+    else if(/auta|auto|samochod|ciagnik|przesiad/.test(j)&&!/naczep/.test(j))f.ac='veh';
+    var isTra=/naczep/.test(j)||f.ac==='drop'||f.ac==='hook'||f.ac==='swap',pt=[];
+    toks.forEach(function(t,i){if(!t.u&&plateOk(t)){pt.push(t.o);t.u=true}});
+    toks.forEach(function(t){if(/^(naczepa|naczepy|naczepe|naczepie|naczepa|auta|auto|samochodu|ciagnika|ciagnik|zostawiam|zostawilem|odpinam|odpialem|podpinam|podpialem|zamieniam|zamiana|zamiane|bez|biore|zabieram|nowa|nowe|swoja|swoje)$/.test(t.p))t.u=true});
+    var pl=plateFrom(pt.join(' ')||toks.filter(function(t){return!t.u&&!STOP.test(t.p)&&!/^[A-Z]/.test(t.o)}).map(function(t){return t.o}).join(' '),isTra?'tra':'veh');
+    if(!f.ac)f.ac=isTra?(pl?'hook':'swap'):'veh';
+    if(f.ac==='drop'){/* bez numeru */}
+    else if(f.ac==='veh'){if(pl)f.veh=pl}
+    else if(pl)f.tra=pl;
   }
   // --- reszta słów: miejsce, towar, uwaga ---
   var left=[];toks.forEach(function(t,i){if(!t.u&&!STOP.test(t.p))left.push(i)});
@@ -288,7 +359,7 @@ function parseSpeech(text,force){
       for(var q=0;q<list.length;q++){var cmp=PN(field(list[q]));if(cmp&&cmp.length>=3&&(cmp===phrase||(phrase.length>=4&&cmp.indexOf(phrase)===0)||(cmp.length>=4&&phrase.indexOf(cmp)===0))){cb2(list[q]);idxs.forEach(function(x){toks[x].u=true});return true}}
     }}return false;
   }
-  if(ty==='load'||ty==='unload'||ty==='fuel'||ty==='dayStart'||ty==='dayEnd'||ty==='tripStart'||ty==='tripEnd'||ty==='event'||ty==='break'){
+  if(ty==='load'||ty==='unload'||ty==='fuel'||ty==='dayStart'||ty==='dayEnd'||ty==='tripStart'||ty==='tripEnd'||ty==='event'||ty==='break'||ty==='point'){
     matchKnown(mem.places,function(p){return p.ci||''},function(p){if(!f.ci)f.ci=p.ci;if(!f.co&&p.co)f.co=p.co;if(!f.fi&&p.fi)f.fi=p.fi});
     matchKnown(mem.places.filter(function(p){return p.fi}),function(p){return p.fi||''},function(p){if(!f.fi)f.fi=p.fi;if(!f.ci&&p.ci)f.ci=p.ci;if(!f.co&&p.co)f.co=p.co});
     if(ty==='load'||ty==='unload')matchKnown(mem.cargo,function(c){return c},function(c){if(!f.car)f.car=c});

@@ -1,5 +1,5 @@
-(window.__v=window.__v||{})['app.js']='1216-A';
-var VER='1216-A';
+(window.__v=window.__v||{})['app.js']='DT-02';
+var VER='DT-02';
 (function(){
   var need=['pdf-font.js','utils.js','data.js','calc.js','forms.js','view.js','settings.js','glos.js','pdf.js','app.js'];
   var bad=need.filter(function(n){return(window.__v||{})[n]!==VER});

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dziennik-trasy-1216-A';
+const CACHE_NAME = 'dziennik-trasy-DT-02';
 const ASSETS = [
   './', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './style.css',
   './pdf-font.js', './jspdf.min.js', './utils.js', './data.js', './calc.js', './forms.js', './view.js',

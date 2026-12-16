@@ -1,4 +1,4 @@
-(window.__v=window.__v||{})['view.js']='1216-A';
+(window.__v=window.__v||{})['view.js']='DT-02';
 // Ekran główny: lista dni, pasek przycisków, zakładki.
 var TAB='dz',dayLimit=14;
 function evLine(e){
@@ -6,10 +6,12 @@ function evLine(e){
   var place=[e.co?cName(e.co):'',e.ci,e.fi].filter(Boolean).join(', ');
   var odo=(e.odo!==''&&e.odo!=null)?'licznik '+fmtNum(e.odo):'';
   if(e.ty==='dayStart'){if(e.ki)tags.push('pauza '+e.ki)}
-  if(e.ty==='tripStart')t='Start trasy nr '+(e.trip||'');
+  if(e.ty==='tripStart'){t='Start trasy nr '+(e.trip||'');if(e.tt)tags.push(e.tt)}
+  if(e.ty==='point'){t='Punkt: '+(e.ki||'inny');if(e.ct)s.push('kontener '+e.ct);var pm=brkMin(e);if(pm!=null)tags.push('postój '+(e.da?'ok. ':'')+fmtMin(pm))}
   if(e.ty==='tripEnd')t='Koniec trasy'+(e.trip?' nr '+e.trip:'');
   if(e.ty==='load'||e.ty==='unload'){
     if(e.car)t+=': '+e.car;
+    if(e.ct)s.push('kontener '+e.ct);
     var dm=brkMin(e);
     if(dm!=null)tags.push('postój '+(e.da?'ok. ':'')+fmtMin(dm));else tags.push('?');
   }
@@ -26,8 +28,8 @@ function evLine(e){
   }
   if(e.ty==='border')t='Granica → '+(cName(e.co)||'?');
   if(e.ty==='event'){t='Zdarzenie'+(e.ki?': '+e.ki:'');if(e.am!==''&&e.am!=null)s.push('kwota '+fmtNum(e.am,2));tags.push('uwaga')}
-  if(e.ty==='vehicle'){s.push([e.veh,e.tra].filter(Boolean).join(' + '))}
-  if(place&&e.ty!=='border'&&e.ty!=='vehicle')s.push(place);
+  if(e.ty==='vehicle'){t=AC[e.ac]||'Auto / naczepa';if(e.ac==='drop'){if(e.ex&&e.ex.prevTra)s.push(e.ex.prevTra)}else if(e.ac==='veh')s.push(e.veh||'');else s.push((e.ex&&e.ex.prevTra&&e.ac==='swap'?e.ex.prevTra+' → ':'')+(e.tra||''))}
+  if(place&&e.ty!=='border')s.push(place);
   if(odo)s.push(odo);
   if(e._km&&e.ty!=='vehicle')s.push('+'+fmtNum(e._km)+' km');
   return{t:t,s:s.join(' · '),tags:tags,note:e.no||''};
@@ -62,10 +64,11 @@ function renderList(){
 }
 function renderTop(){
   var c=ctx();
-  var vt=(c.veh||c.tra)?('<b>'+E(c.veh||'—')+'</b> · naczepa <b>'+E(c.tra||'—')+'</b>'):'ustaw auto i naczepę';
+  var vt=(c.veh||c.tra)?('<b>'+E(c.veh||'—')+'</b> · naczepa <b>'+E(c.tra||'brak')+'</b>'):'ustaw auto i naczepę';
   $('topSub').innerHTML='<span class="lnk" onclick="openForm(\'vehicle\')">🚛 '+vt+'</span>';
   var ds=c.day?('Dzień od <b>'+E(c.day.h)+'</b>'):'Dzień nie rozpoczęty';
-  var tr=c.tripOpen?('Trasa nr <b>'+c.trip+'</b>'):'Brak trasy';
+  var tk='';if(c.tripOpen)evs().forEach(function(e){if(e.ty==='tripStart'&&e.trip==c.trip&&e.tt)tk=e.tt});
+  var tr=c.tripOpen?('Trasa nr <b>'+c.trip+'</b>'+(tk?' · '+E(tk):'')):'Brak trasy';
   $('topSub2').innerHTML=ds+' · '+tr;
   var w=$('btnDay');
   if(c.day){w.className='wide end';w.innerHTML='🌙 Koniec dnia';w.onclick=function(){openForm('dayEnd')}}
@@ -84,10 +87,11 @@ function setTab(t){
 }
 function moreMenu(){
   var c=ctx(),b=[
+    {label:'📍 Punkt na trasie (urząd celny, kontener…)',fn:function(){openForm('point')}},
     {label:'📝 Notatka',fn:function(){openForm('note')}},
     {label:'⚠️ Zdarzenie (awaria, zakup…)',fn:function(){openForm('event')}},
     c.tripOpen?{label:'🏁 Koniec trasy',fn:function(){openForm('tripEnd')}}:{label:'🛣️ Start trasy',fn:function(){openForm('tripStart')}},
-    {label:'🚛 Zmiana auta / naczepy',fn:function(){openForm('vehicle')}},
+    {label:'🚛 Naczepa / auto (podpięcie, zostawienie, zamiana)',fn:function(){openForm('vehicle')}},
     {label:'Wróć'}];
   uiShow('Dodaj wpis',b);
 }

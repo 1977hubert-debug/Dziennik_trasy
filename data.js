@@ -1,9 +1,9 @@
-(window.__v=window.__v||{})['data.js']='1216-A';
+(window.__v=window.__v||{})['data.js']='DT-02';
 // Dane: zdarzenia w telefonie + synchronizacja z arkuszem Google + ustawienia.
 var EV={},EVV=0;
 var COUNTRIES=[['PL','Polska'],['DE','Niemcy'],['NL','Holandia'],['BE','Belgia'],['FR','Francja'],['CZ','Czechy'],['SK','Słowacja'],['AT','Austria'],['HU','Węgry'],['LT','Litwa'],['LV','Łotwa'],['EE','Estonia'],['DK','Dania'],['SE','Szwecja'],['NO','Norwegia'],['IT','Włochy'],['ES','Hiszpania'],['PT','Portugalia'],['CH','Szwajcaria'],['LU','Luksemburg'],['SI','Słowenia'],['HR','Chorwacja'],['RO','Rumunia'],['BG','Bułgaria'],['GR','Grecja'],['UA','Ukraina'],['GB','Wielka Brytania'],['IE','Irlandia'],['FI','Finlandia'],['RS','Serbia'],['TR','Turcja']];
 function cName(c){for(var i=0;i<COUNTRIES.length;i++)if(COUNTRIES[i][0]===c)return COUNTRIES[i][1];return c||''}
-var DEFSET={vehicles:[],trailers:[],pauseKinds:['w aucie','w domu','inna'],evKinds:['Awaria','Zakup','Opóźnienie','Inne'],countries:['PL','DE','NL','BE','FR','CZ'],rate:0,counted:true,name:'',zoom:1,pdf:null};
+var DEFSET={vehicles:[],trailers:[],pauseKinds:['w aucie','w domu','inna'],evKinds:['Awaria','Zakup','Opóźnienie','Inne'],ptKinds:['Urząd celny','Pobranie kontenera','Zwrot kontenera','Baza','Waga','Parking'],ttKinds:['Cysterna','Kontener','Inne'],countries:['PL','DE','NL','BE','FR','CZ'],rate:0,counted:true,name:'',zoom:1,pdf:null};
 function getSet(){var s={};try{s=JSON.parse(localStorage.getItem('dt_set')||'{}')}catch(e){}var d=JSON.parse(JSON.stringify(DEFSET));for(var k in s)d[k]=s[k];return d}
 function putSet(s){localStorage.setItem('dt_set',JSON.stringify(s))}
 function loadEv(){try{EV=JSON.parse(localStorage.getItem('dt_ev')||'{}')}catch(e){EV={}}EVV++}

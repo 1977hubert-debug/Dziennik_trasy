@@ -1,8 +1,8 @@
-(window.__v=window.__v||{})['pdf.js']='1216-A';
+(window.__v=window.__v||{})['pdf.js']='DT-02';
 // Raport: ekran wyboru (okres, zdarzenia, rubryki, zestawienia) + generator PDF (poziomo, kolumny na stronie).
-var RT=[['dayStart','Początek dnia'],['dayEnd','Koniec dnia'],['trip','Start i koniec trasy'],['load','Załadunki'],['unload','Rozładunki'],['fuel','Tankowania'],['break','Przerwy'],['border','Granice'],['event','Zdarzenia (awarie, zakupy)'],['note','Notatki'],['vehicle','Zmiany auta / naczepy']];
+var RT=[['dayStart','Początek dnia'],['dayEnd','Koniec dnia'],['trip','Start i koniec trasy'],['load','Załadunki'],['unload','Rozładunki'],['point','Punkty na trasie (urząd celny, kontener…)'],['fuel','Tankowania'],['break','Przerwy'],['border','Granice'],['event','Zdarzenia (awarie, zakupy)'],['note','Notatki'],['vehicle','Zmiany auta / naczepy']];
 var RC=[['h','Godzina',10,'Godz.',0],['ty','Zdarzenie',23,'Zdarzenie',1],['pl','Miejsce',26,'Miejsce',1],['od','Licznik',11.5,'Licznik',0],['km','Km od poprzedniego',8,'Km',0],['au','Auto',15,'Auto',0],['na','Naczepa',17,'Naczepa',0],['pa','Paliwo (l)',15,'Paliwo l',0],['ab','AdBlue (l)',10,'AdBlue',0],['pz','Pauza / wliczanie',12,'Pauza',0],['tw','Towar',14,'Towar',1],['cz','Czas trwania / postój',14,'Czas',0],['uw','Uwagi',28,'Uwagi',1]];
-var RA=[['sum','Podsumowanie na górze (dni, godziny, km, paliwo)'],['hours','Godziny dzień po dniu'],['trips','Zestawienie tras'],['fuel','Spalanie i AdBlue'],['countries','Kraje (dni i km)'],['places','Lista miejsc']];
+var RA=[['sum','Podsumowanie na górze (dni, godziny, km, paliwo)'],['hours','Godziny dzień po dniu'],['trips','Zestawienie tras'],['fuel','Spalanie i AdBlue'],['countries','Kraje (dni i km)'],['places','Lista miejsc'],['customs','Czas na odprawach (urzędy celne)']];
 var LASTPDF=null;
 function pdfDef(){
   var t={},c={},a={};RT.forEach(function(x){t[x[0]]=1});RC.forEach(function(x){c[x[0]]=1});RA.forEach(function(x){a[x[0]]=0});
@@ -61,8 +61,8 @@ function cellText(k,e){
   var pl=function(){if(e.ty==='border')return cName(e.co);var a=[];if(e.ci)a.push(e.ci+(e.co?' ('+e.co+')':''));else if(e.co)a.push(cName(e.co));if(e.fi)a.push(e.fi);return a.join(', ')};
   var L=fuelL(e);
   switch(k){
-    case'h':return e.h+((e.he&&(e.ty==='load'||e.ty==='unload'||e.ty==='break'))?'–'+e.he:'');
-    case'ty':var t=TL[e.ty];if(e.ty==='tripStart')t='Start trasy nr '+(e.trip||'');if(e.ty==='tripEnd')t='Koniec trasy'+(e.trip?' nr '+e.trip:'');if(e.ty==='break'&&e.ki)t+=' · '+e.ki;if(e.ty==='event')t+=e.ki?': '+e.ki:'';if(e.ty==='border')t='Granica → '+cName(e.co);return t;
+    case'h':return e.h+((e.he&&(e.ty==='load'||e.ty==='unload'||e.ty==='break'||e.ty==='point'))?'–'+e.he:'');
+    case'ty':var t=TL[e.ty];if(e.ty==='tripStart')t='Start trasy nr '+(e.trip||'');if(e.ty==='tripEnd')t='Koniec trasy'+(e.trip?' nr '+e.trip:'');if(e.ty==='break'&&e.ki)t+=' · '+e.ki;if(e.ty==='event')t+=e.ki?': '+e.ki:'';if(e.ty==='border')t='Granica → '+cName(e.co);if(e.ty==='point')t='Punkt: '+(e.ki||'inny');if(e.ty==='vehicle')t=AC[e.ac]||'Auto / naczepa';return t;
     case'pl':return pl();
     case'od':return(e.odo!==''&&e.odo!=null)?fmtNum(e.odo):'';
     case'km':return e._km?'+'+fmtNum(e._km):'';
@@ -70,9 +70,9 @@ function cellText(k,e){
     case'pa':if(e.ty!=='fuel'||!L)return'';var s=fmtNum(L,L%1?1:0);if(+e.fl&&+e.fr)s+=' (L'+fmtNum(e.fl,e.fl%1?1:0)+'+P'+fmtNum(e.fr,e.fr%1?1:0)+')';if(e._l100!=null)s+='\nśr. '+fmtNum(e._l100,1)+' l/100';return s;
     case'ab':return(e.ty==='fuel'&&+e.ad)?fmtNum(e.ad,e.ad%1?1:0):'';
     case'pz':if(e.ty==='dayStart')return e.ki||'';if(e.ty==='break')return isCounted(e,getSet())?'wliczona':'niewliczona';return'';
-    case'tw':return e.car||'';
-    case'cz':if(e.ty==='load'||e.ty==='unload'||e.ty==='break'){var m=brkMin(e);return m!=null?((e.da?'ok. ':'')+fmtMin(m)):''}return'';
-    case'uw':var u=[];if(e.no)u.push(e.no);if(e.ty==='event'&&e.am!==''&&e.am!=null)u.push('kwota '+fmtNum(e.am,2));if(e.ty==='fuel'&&e.pr!==''&&e.pr!=null)u.push('cena '+fmtNum(e.pr,2));if(e.ty==='vehicle')u.push([e.veh,e.tra].filter(Boolean).join(' + '));return u.join('; ');
+    case'tw':return e.car||(e.ct?'kontener '+e.ct:'');
+    case'cz':if(e.ty==='load'||e.ty==='unload'||e.ty==='break'||e.ty==='point'){var m=brkMin(e);return m!=null?((e.da?'ok. ':'')+fmtMin(m)):''}return'';
+    case'uw':var u=[];if(e.no)u.push(e.no);if(e.ty==='event'&&e.am!==''&&e.am!=null)u.push('kwota '+fmtNum(e.am,2));if(e.ty==='fuel'&&e.pr!==''&&e.pr!=null)u.push('cena '+fmtNum(e.pr,2));if(e.ty==='vehicle'){var vv=(e.ac==='drop')?(e.ex&&e.ex.prevTra||''):(e.ac==='veh'?(e.veh||''):((e.ex&&e.ex.prevTra&&e.ac==='swap'?e.ex.prevTra+' → ':'')+(e.tra||'')));if(vv)u.push(vv)}if(e.ty==='point'&&e.ct&&e.car)u.push('kontener '+e.ct);return u.join('; ');
   }
   return'';
 }
@@ -165,8 +165,8 @@ function makePdf(st){
     block('Godziny dzień po dniu',hh,w5(pay?[14,8,8,9,13,11]:[16,9,9,10,14]),hr,{boldLast:1,right:[1,2,3,4,5]});
   }
   if(st.an.trips){
-    var ts=tripSums(S.ev).map(function(t){return['Nr '+t.n,fmtDS(t.from)+(t.to!==t.from?'–'+fmtDS(t.to):''),t.km?fmtNum(t.km):'',t.fuel?fmtNum(t.fuel,t.fuel%1?1:0):'',String(t.loads),String(t.unloads)]});
-    if(ts.length)block('Trasy',['Trasa','Okres','Km','Paliwo l','Zał.','Rozł.'],w5([9,16,10,10,6,6]),ts,{right:[2,3,4,5]});
+    var ts=tripSums(S.ev).map(function(t){return['Nr '+t.n,fmtDS(t.from)+(t.to!==t.from?'–'+fmtDS(t.to):''),t.tt||'',t.km?fmtNum(t.km):'',t.fuel?fmtNum(t.fuel,t.fuel%1?1:0):'',String(t.loads),String(t.unloads)]});
+    if(ts.length)block('Trasy',['Trasa','Okres','Rodzaj','Km','Paliwo l','Zał.','Rozł.'],w5([8,14,12,9,9,5,5]),ts,{right:[3,4,5,6]});
   }
   if(st.an.fuel){
     var f2=S.fs,fr2=[['Paliwo razem (tankowania w okresie)',fmtNum(f2.total,f2.total%1?1:0)+' l'],['AdBlue razem',f2.adTotal?fmtNum(f2.adTotal,f2.adTotal%1?1:0)+' l':'—']];
@@ -177,6 +177,10 @@ function makePdf(st){
   if(st.an.countries){
     var cs=countryStats(S.ev).map(function(c){return[cName(c.co),String(c.days),c.kmOk?'ok. '+fmtNum(c.km):'—']});
     if(cs.length)block('Kraje (wg zapisanych granic)',['Kraj','Dni','Km'],w5([16,6,10]),cs,{right:[1,2]});
+  }
+  if(st.an.customs){
+    var cl=customsList(S.ev),ct=0,cr=cl.map(function(x){if(x.m!=null)ct+=x.m;return[fmtDS(x.e.d)+' '+x.e.h,[x.e.ci,x.e.fi].filter(Boolean).join(', ')||cName(x.e.co),x.m!=null?((x.e.da?'ok. ':'')+fmtMin(x.m)):'—']});
+    if(cr.length){cr.push(['Razem','',fmtMin(ct)]);block('Czas na odprawach (wliczony w czas pracy)',['Kiedy','Miejsce','Czas'],w5([12,22,10]),cr,{boldLast:1,right:[2]})}
   }
   if(st.an.places){
     var pm={};S.ev.forEach(function(e){if(e.ty!=='load'&&e.ty!=='unload')return;var k=[e.ci?e.ci+(e.co?' ('+e.co+')':''):(e.co?cName(e.co):''),e.fi].filter(Boolean).join(', ');if(!k)return;pm[k]=(pm[k]||0)+1});

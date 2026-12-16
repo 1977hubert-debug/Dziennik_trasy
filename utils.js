@@ -1,4 +1,4 @@
-(window.__v=window.__v||{})['utils.js']='1216-A';
+(window.__v=window.__v||{})['utils.js']='DT-02';
 // Pomocnicze: daty, liczby, okienka.
 var $=function(id){return document.getElementById(id)};
 function E(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}

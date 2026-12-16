@@ -123,3 +123,4 @@ input,select,textarea{font-family:inherit}
 .sec.ok{border:2px solid var(--green)}
 .vbad{max-width:520px;margin:auto}
 .warn{background:#fde7de;color:var(--coraldk);border-radius:10px;padding:9px 12px;font-weight:700;font-size:.9rem;margin:8px 0 0}
+.addr .micb{flex:0 0 52px;background:#e5e9ef;color:var(--ink);font-size:1.2rem}
