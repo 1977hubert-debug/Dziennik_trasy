@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dziennik Trasy</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="t1"><div class="ico">🚛</div><span class="ttl">Dziennik Trasy</span><span class="sp"></span><span id="cldSt"></span><button id="syncBtn" onclick="syncNow(true)" aria-label="Synchronizuj">↻</button></div>
+    <div class="sub" id="topSub"></div>
+    <div class="sub" id="topSub2"></div>
+  </header>
+  <nav class="tabs">
+    <button id="tab_dz" class="on" onclick="setTab('dz')">Dziennik</button>
+    <button id="tab_rp" onclick="setTab('rp')">Raport PDF</button>
+    <button id="tab_st" onclick="setTab('st')">Ustawienia</button>
+  </nav>
+  <main id="vDz" class="view"></main>
+  <main id="vRp" class="view" style="display:none"></main>
+  <main id="vSt" class="view" style="display:none"></main>
+</div>
+<footer id="bar" class="bar">
+  <button id="btnDay" class="wide start"></button>
+  <div class="grid">
+    <button class="bt" onclick="openForm('load')"><i>📦</i>Załadunek</button>
+    <button class="bt" onclick="openForm('unload')"><i>🏭</i>Rozładunek</button>
+    <button class="bt" onclick="openForm('fuel')"><i>⛽</i>Tankowanie</button>
+    <button class="bt" onclick="openForm('break')"><i>☕</i>Przerwa</button>
+    <button class="bt" onclick="openForm('border')"><i>🛂</i>Granica</button>
+    <button class="bt" onclick="moreMenu()"><i>➕</i>Więcej</button>
+  </div>
+  <button class="bigmic" onclick="micAll()">🎤 Mów</button>
+</footer>
+<div id="frm" class="frm" style="display:none">
+  <div id="frmHead" class="fh"><button class="back" onclick="closeForm()" aria-label="Wróć">‹</button><span id="frmTitle"></span></div>
+  <div id="frmBody" class="fb"></div>
+  <div id="frmFoot" class="ff"></div>
+</div>
+<div id="ov" class="ov"></div>
+<div id="toast" class="toast"></div>
+<div id="vo" class="vo"><div class="vo-b"><div id="voT" class="vo-t">Słucham…</div><div id="voLive" class="vo-l"></div><div class="vo-bs"><button onclick="VOICE.cancel()">Anuluj</button><button class="ok" onclick="VOICE.stop()">Gotowe</button></div></div></div>
+<noscript>Ta aplikacja wymaga włączonego JavaScriptu.</noscript>
+<script src="./pdf-font.js"></script>
+<script src="./jspdf.min.js"></script>
+<script src="./utils.js"></script>
+<script src="./data.js"></script>
+<script src="./calc.js"></script>
+<script src="./forms.js"></script>
+<script src="./view.js"></script>
+<script src="./settings.js"></script>
+<script src="./glos.js"></script>
+<script src="./pdf.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
